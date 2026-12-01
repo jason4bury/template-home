@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.05] - 2026-12-01
+
+### Changed
+- **Version in the title bar.** The starter window's title is "<App Name> v<version>", read from
+  `$script:AppVersion`, so every new tool shows which build is running.
+
 ## [1.04] - 2026-11-22
 
 ### Changed

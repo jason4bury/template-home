@@ -194,7 +194,7 @@ $mainXaml = @'
 
 try {
     $window = New-XamlWindow $mainXaml
-    $window.Title = $script:AppName
+    $window.Title = "$script:AppName v$script:AppVersion"   # name and version, so the title bar always shows which build is running
     $icon = Get-AssetImage '{{APP_SLUG}}.ico'
     if ($icon) { $window.Icon = $icon }
     $window.FindName('TxtHello').Text = "$script:AppName v$script:AppVersion`n`nReplace this window with your tool."
