@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.06] - 2026-12-07
+
+### Fixed
+- **Sharp taskbar icon.** Get-AssetImage loads an .ico as a BitmapFrame, so Windows gets every size
+  and the taskbar and title bar icon is sharp and full size (a BitmapImage kept only the small first frame).
+
 ## [1.05] - 2026-12-01
 
 ### Changed

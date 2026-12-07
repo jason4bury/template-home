@@ -96,6 +96,7 @@ function Get-AssetImage {
     param([string]$Name)
     $bytes = Get-AssetBytes $Name
     if (-not $bytes) { return $null }
+    if ($Name -like '*.ico') { return [Windows.Media.Imaging.BitmapFrame]::Create((New-Object IO.MemoryStream (, $bytes)), 'None', 'OnLoad') }   # every size of the .ico, so the taskbar and title bar get a sharp, full-size icon
     $img = New-Object Windows.Media.Imaging.BitmapImage
     $img.BeginInit()
     $img.StreamSource = New-Object IO.MemoryStream (, $bytes)
