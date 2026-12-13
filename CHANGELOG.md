@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.08] - 2026-12-13
+
+### Added
+- **Windows 11 folder picker built in.** The starter script carries the shared `HomeTools.FolderDialog` helper
+  (from `_shared\Folder-Picker`), so a new tool that asks for a folder gets Windows' own Explorer-style box, not
+  the old "Browse For Folder" tree. It takes the same Description / SelectedPath / ShowDialog code.
+
 ## [1.07] - 2026-12-13
 
 ### Changed
