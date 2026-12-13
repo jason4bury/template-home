@@ -6,13 +6,13 @@
 
 The starter for every new Home tool: house-style README, changelog, licence, build and launcher files, ready to fill in.
 
-![Version](https://img.shields.io/badge/version-v1.06-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/template-home)
+![Version](https://img.shields.io/badge/version-v1.07-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/template-home)
 
 ## ✨ Features
 
 One command turns this template into a new tool's project folder, laid out and written the way every Home repo is:
 
-- **Folder layout**: `<Name>\Source\` (the git repo) and `<Name>\Builds\` (release folders and zips, never committed), under your Home folder or `Home\Private\`.
+- **Folder layout**: `<Name>\Source\` (the git repo) and `<Name>\Builds\` (release folders and zips, never committed), under your Home folder or, for private tools, the `Private` folder beside it (`E:\Created\Private\`).
 - **README** with the house section order, an emoji at the start of every H2 and the badge row (version, platform, language, licence, last commit). Private tools get the row without the Last-commit badge, which can't read a private repo.
 - **CHANGELOG.md** in Keep a Changelog format, starting at `[1.00]` with today's date.
 - **MIT LICENSE**, `Copyright (c) <year> <your name>`.
@@ -47,7 +47,7 @@ Double-click **New Home Tool.cmd** and answer three questions, or run:
     -Category "Films and TV"
 ```
 
-That makes `<Home>\Media-Hub\Source\` (a new git repo, nothing committed yet) and `<Home>\Media-Hub\Builds\`. Add `-Private` for a tool under `Home\Private\` (unlock the vault first). It stops without changing anything if the project folder already exists. The template folder is never changed.
+That makes `<Home>\Media-Hub\Source\` (a new git repo, nothing committed yet) and `<Home>\Media-Hub\Builds\`. Add `-Private` for a tool in `E:\Created\Private\` (the `Private` folder beside Home). It stops without changing anything if the project folder already exists. The template folder is never changed.
 
 | Parameter | What it's for |
 | --- | --- |
@@ -56,7 +56,7 @@ That makes `<Home>\Media-Hub\Source\` (a new git repo, nothing committed yet) an
 | `-Description` | About-box formula: `<Language>/<UI> tool for <what it does>`. Also the shortcut's comment. No apostrophes. |
 | `-Slug` | Folder, repo and script name. Defaults to the name in Title-Case-With-Hyphens (`Media-Hub`). |
 | `-Category` | Launcher group, e.g. `Films and TV`, `Music`, `Windows`. Default `Tools`. |
-| `-Private` | `Home\Private\`, data in `<project>\Data`, no Last-commit badge, `gh repo create --private`. |
+| `-Private` | `E:\Created\Private\` (beside Home), data in `<project>\Data`, no Last-commit badge, `gh repo create --private`. |
 
 ### From GitHub (Use this template)
 

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.07] - 2026-12-13
+
+### Changed
+- **Private tools go beside Home.** `-Private` now makes the tool in the `Private` folder beside Home
+  (`E:\Created\Private\<Name>`) instead of `Home\Private\<Name>`, where private tools have moved.
+
 ## [1.06] - 2026-12-07
 
 ### Fixed

@@ -43,7 +43,7 @@
     Launcher category for launcher.json (e.g. "Films and TV", "Music", "Windows"). Default "Tools".
 
 .PARAMETER Private
-    A private tool: goes under Home\Private\, keeps its data in <project>\Data (inside the vault)
+    A private tool: goes in the Private folder beside Home (E:\Created\Private\), keeps its data in <project>\Data (inside the vault)
     instead of %APPDATA%, and its README has no Last-commit badge (it can't read a private repo).
 
 .NOTES
@@ -200,7 +200,7 @@ try {
         $projectDir = Split-Path -Parent $sourceDir
         if ((Split-Path -Leaf $sourceDir) -ne 'Source') { Write-Warning "House style keeps the repo in <project>\Source\. This repo is in $sourceDir." }
     } else {
-        $root = if ($Private) { Join-Path $HomeRoot 'Private' } else { $HomeRoot }
+        $root = if ($Private) { Join-Path (Split-Path -Parent $HomeRoot) 'Private' } else { $HomeRoot }
         if (-not (Test-Path -LiteralPath $root)) {
             if ($Private) { throw "$root isn't there. Unlock the Private vault first (Home Launcher, Ctrl+Shift+U)." }
             throw "$root isn't there. Use -HomeRoot to say where the Home folder is."
