@@ -168,7 +168,7 @@ namespace HomeTools {
                 string start = NearestFolder(string.IsNullOrEmpty(SelectedPath) ? InitialDirectory : SelectedPath);
                 if (start != null) {
                     try { Guid g = typeof(IShellItem).GUID; IShellItem item; SHCreateItemFromParsingName(start, IntPtr.Zero, ref g, out item); dlg.SetFolder(item); }
-                    catch (Exception) { }
+                    catch (Exception) { }  // best effort: the picker opens in its usual folder instead
                 }
                 if (dlg.Show(OwnerHandle(owner)) != 0) { return Result("Cancel"); }
                 IShellItem result;
@@ -190,7 +190,7 @@ namespace HomeTools {
                     if (Directory.Exists(p)) { return p; }
                     p = Path.GetDirectoryName(p);
                 }
-            } catch (Exception) { }
+            } catch (Exception) { }  // best effort: a path Windows can't check has no nearest folder
             return null;
         }
 
@@ -206,7 +206,7 @@ namespace HomeTools {
                         return (IntPtr)helper.GetProperty("Handle").GetValue(w, null);
                     }
                 }
-            } catch (Exception) { }
+            } catch (Exception) { }  // best effort: the active window is used as the owner instead
             return GetActiveWindow();
         }
 
@@ -237,6 +237,20 @@ function Write-AppLog {
     catch { Write-Verbose "Couldn't write the log: $($_.Exception.Message)" }
 }
 
+function Show-AppMessage([string]$Text) {
+    <# A plain message box over whichever of this tool's windows is in front. #>
+    [void][Windows.MessageBox]::Show($Text, $script:AppName, 'OK', 'Warning')
+}
+
+function Invoke-Safely([scriptblock]$Action) {
+    <# Wrap every event handler in this: $btn.Add_Click({ Invoke-Safely { ... } }).
+       If a click or key goes wrong, the tool says so and writes the log, instead of closing. #>
+    try { & $Action }
+    catch {
+        Write-AppLog "Error: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)"
+        Show-AppMessage "Something went wrong:`n`n$($_.Exception.Message)"
+    }
+}
 function Get-AssetBytes {
     <# An asset by file name, from assets\ (beside the script in a release, Source\assets\ in the repo). #>
     param([string]$Name)
@@ -322,7 +336,7 @@ function Show-About {
     $w.FindName('AboutData').Text         = "Settings and data: $script:DataDir"
     $w.FindName('AboutRepoText').Text     = $script:RepoUrl
     $w.FindName('AboutRepo').NavigateUri  = [Uri]$script:RepoUrl
-    $w.FindName('AboutRepo').Add_RequestNavigate({ param($s, $e) Start-Process $e.Uri.AbsoluteUri; $e.Handled = $true })
+    $w.FindName('AboutRepo').Add_RequestNavigate({ param($s, $e) $e.Handled = $true; Invoke-Safely { Start-Process $e.Uri.AbsoluteUri } })
     $w.FindName('AboutCopyright').Text    = "$script:Copyright  ·  MIT licence"
     $w.FindName('AboutClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
@@ -353,7 +367,7 @@ try {
     $icon = Get-AssetImage '{{APP_SLUG}}.ico'
     if ($icon) { $window.Icon = $icon }
     $window.FindName('TxtHello').Text = "$script:AppName v$script:AppVersion`n`nReplace this window with your tool."
-    $window.FindName('BtnAbout').Add_Click({ Show-About -Owner $window })
+    $window.FindName('BtnAbout').Add_Click({ Invoke-Safely { Show-About -Owner $window } })
     $window.FindName('BtnClose').Add_Click({ $window.Close() })
     Write-AppLog "Started v$script:AppVersion from $script:ProgramDir"
     [void]$window.ShowDialog()

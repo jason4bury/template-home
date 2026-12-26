@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.09] - 2026-12-26
+
+### Added
+- **Invoke-Safely guard in the starter.** The starter script has `Invoke-Safely` and a small `Show-AppMessage`,
+  and its About and link handlers use them (`$btn.Add_Click({ Invoke-Safely { ... } })`). If a click or key goes
+  wrong, a new tool says so and writes its log, instead of closing.
+
 ## [1.08] - 2026-12-13
 
 ### Added
