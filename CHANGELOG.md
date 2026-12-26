@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10] - 2026-12-26
+
+### Added
+- **Web look-ups with a time limit in the starter.** The starter script has `Invoke-AppWebRequest` (a page or API
+  answer as text, given up after 15 seconds, or `-TimeoutSec 30` for bigger pages) and `Save-AppWebDownload` (a
+  download that keeps going however long it takes but gives up after 60 seconds with no data). A website that never
+  answers gives a plain "didn't answer within 15 seconds" message instead of hanging the tool. Delete the block if
+  the tool never goes online.
+
 ## [1.09] - 2026-12-26
 
 ### Added

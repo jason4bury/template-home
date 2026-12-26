@@ -251,6 +251,118 @@ function Invoke-Safely([scriptblock]$Action) {
         Show-AppMessage "Something went wrong:`n`n$($_.Exception.Message)"
     }
 }
+
+# ---------------------------------------------------------------------------
+#  Web look-ups with a time limit (house rule)
+#  Never ask a website for anything without a time limit: a server that
+#  connects but never answers would otherwise hang the tool for ever.
+#    - quick look-ups (an API answer, a version number): 15 s, the default
+#    - bigger pages (a whole web page, a long list):     -TimeoutSec 30
+#    - downloads: Save-AppWebDownload keeps going however long a big file takes,
+#      but gives up after 60 s with no data at all
+#  A time-out throws a TimeoutException with a plain message ("<site> didn't
+#  answer within 15 seconds. ..."), so Invoke-Safely shows it as it is. Other
+#  failures (no connection, 404) throw the usual WebException. Run look-ups
+#  that may take a while in a background runspace so the window never freezes.
+#    $json = Invoke-AppWebRequest 'https://api.example.org/v1/thing' | ConvertFrom-Json
+#    $page = Invoke-AppWebRequest $url -TimeoutSec $script:WebPageSec
+#    Save-AppWebDownload $url (Join-Path $env:TEMP 'setup.zip')
+#  Delete this block if the tool never goes online.
+# ---------------------------------------------------------------------------
+$script:WebQuickSec = 15   # quick look-ups
+$script:WebPageSec  = 30   # bigger pages
+$script:WebStallSec = 60   # downloads: no data for this long
+
+function Test-AppWebTimedOut($Err) {
+    <# True when an exception (or one inside it) is a web or network time-out. #>
+    for ($e = $Err; $e; $e = $e.InnerException) {
+        if ($e -is [TimeoutException]) { return $true }
+        if ($e -is [Net.WebException] -and $e.Status -eq [Net.WebExceptionStatus]::Timeout) { return $true }
+        if ($e -is [Net.Sockets.SocketException] -and $e.SocketErrorCode -eq [Net.Sockets.SocketError]::TimedOut) { return $true }
+    }
+    return $false
+}
+
+function New-AppWebRequest([string]$Url, [int]$Seconds) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $rq = [Net.HttpWebRequest][Net.WebRequest]::Create($Url)
+    $rq.UserAgent = "$($script:AppName -replace '\s', '')/$script:AppVersion"
+    $rq.Timeout = $Seconds * 1000            # waiting for the server to start answering
+    $rq.ReadWriteTimeout = $Seconds * 1000   # waiting for each part of the answer
+    return $rq
+}
+
+function New-AppWebTimeout([string]$Url, [int]$Seconds, $Inner) {
+    $site = try { ([Uri]$Url).Host } catch { 'The website' }   # a bad address still gets a plain message
+    New-Object TimeoutException("$site didn't answer within $Seconds seconds. Check your connection, then try again.", $Inner)
+}
+
+function Invoke-AppWebRequest {
+    <# A web page or API answer as text, given up after -TimeoutSec seconds in all
+       (15 by default; 30 for bigger pages), even if the server keeps sending slowly. #>
+    param(
+        [Parameter(Mandatory)][string]$Url,
+        [ValidateRange(1, 600)][int]$TimeoutSec = $script:WebQuickSec
+    )
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        $rs = (New-AppWebRequest $Url $TimeoutSec).GetResponse()
+        try {
+            $rd = New-Object IO.StreamReader($rs.GetResponseStream(), [Text.Encoding]::UTF8)
+            try {
+                $sb = New-Object Text.StringBuilder
+                $buf = New-Object char[] 16384
+                while (($n = $rd.Read($buf, 0, $buf.Length)) -gt 0) {
+                    [void]$sb.Append($buf, 0, $n)
+                    if ($clock.Elapsed.TotalSeconds -gt $TimeoutSec) { throw (New-AppWebTimeout $Url $TimeoutSec $null) }
+                }
+                return $sb.ToString()
+            } finally { $rd.Dispose() }
+        } finally { $rs.Close() }
+    }
+    catch {
+        if (Test-AppWebTimedOut $_.Exception) {
+            if ($_.Exception -is [TimeoutException]) { throw }
+            throw (New-AppWebTimeout $Url $TimeoutSec $_.Exception)
+        }
+        throw
+    }
+}
+
+function Save-AppWebDownload {
+    <# Downloads a file however long it takes, but gives up if no data comes for
+       -StallSec seconds (60 by default). It downloads to "<Path>.part" and only
+       renames it to <Path> when the whole file is there. #>
+    param(
+        [Parameter(Mandatory)][string]$Url,
+        [Parameter(Mandatory)][string]$Path,
+        [ValidateRange(1, 600)][int]$StallSec = $script:WebStallSec
+    )
+    $part = "$Path.part"
+    try {
+        $rs = (New-AppWebRequest $Url $StallSec).GetResponse()
+        try {
+            $in = $rs.GetResponseStream()
+            $out = [IO.File]::Create($part)
+            try {
+                $buf = New-Object byte[] 65536
+                while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) { $out.Write($buf, 0, $n) }
+            } finally { $out.Dispose(); $in.Dispose() }
+        } finally { $rs.Close() }
+        Move-Item -LiteralPath $part -Destination $Path -Force
+    }
+    catch {
+        $err = $_
+        if (Test-Path -LiteralPath $part) {
+            try { Remove-Item -LiteralPath $part -Force } catch { Write-AppLog "Couldn't remove $part`: $($_.Exception.Message)" }
+        }
+        if ((Test-AppWebTimedOut $err.Exception) -and $err.Exception -isnot [TimeoutException]) {
+            throw (New-AppWebTimeout $Url $StallSec $err.Exception)
+        }
+        throw $err
+    }
+}
+
 function Get-AssetBytes {
     <# An asset by file name, from assets\ (beside the script in a release, Source\assets\ in the repo). #>
     param([string]$Name)
